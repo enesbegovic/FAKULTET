@@ -60,12 +60,14 @@ public:
 	void UkloniPrijavu(string Student, string Predmet);
 	void PrikaziPrijaveZaOdredjenuGodinu(int godina);
 	vector<Prijava>UzmiSvePrijaveZaOdredjenuGodinu(int godina);
+	vector<Prijava>UzmiMojePrijave(int StudentID);
 	void UnesiOcjenu(int PrijavaID, int Ocjena);
 	void UnesiRezultateIspita1(vector<pair<int, int>>Rezultati);
 	void UnesiRezultateIspita(string Predmet,string DatumPolaganja);
 	void ObrisiIspit(string Predmet,string DatumPolaganja);
 	void PrikaziRezultateZaTrazenoPolaganje(string Predmet,string DatumPolaganja);
 	vector<Ispit>UzmiSveIspite();
+	vector<Ispit>UzmiMojeIspite(int StudentID);
 	int BrojIspita();
 	void DodajKorisnika(string UserName, string PassWordHash);
 	string UzmiHash(string UserName);

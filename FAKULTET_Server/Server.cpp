@@ -59,14 +59,18 @@ int main() {
 			auto it = sesije.find(token);
 			if (it != sesije.end() && it->second.Vrijeme > std::chrono::steady_clock::now()) {
 				bool PrijavaStudenta = (req.method == "POST" && (req.path == "/PrijaveZaPrvuGodinu" || req.path == "/PrijaveZaDruguGodinu" || req.path == "/PrijaveZaTrecuGodinu"));
-				bool Mijenja = (req.method == "POST" || req.method == "PUT" || req.method == "DELETE")
-					&&req.path != "/logout"&&!PrijavaStudenta;
-				if (Mijenja && it->second.Uloga != "admin") {
-					res.status = 403;
-					res.set_content("{\"Greska\":\"Nemate dozvolu za ovu akciju\"}", "application/json");
-					return httplib::Server::HandlerResponse::Handled;
+				bool DozvoljenoZaCitanje = (req.method == "GET" && (req.path == "/PredmetiPrveGodine" || req.path == "/PredmetiDrugeGodine" || req.path == "/PredmetiTreceGodine"
+					|| req.path == "/moje-prijave" || req.path == "/moji-ispiti"))
+					|| req.path == "/logout";
+				if (PrijavaStudenta || DozvoljenoZaCitanje) {
+					return httplib::Server::HandlerResponse::Unhandled;
 				}
-				return httplib::Server::HandlerResponse::Unhandled;
+				if (it->second.Uloga == "admin") {
+					return httplib::Server::HandlerResponse::Unhandled;
+				}
+				res.status = 403;
+				res.set_content("{\"Greska\":\"Nemate dozvolu za ovu akciju\"}", "application/json");
+				return httplib::Server::HandlerResponse::Handled;
 			}
 		}
 		res.status = 401;
@@ -581,7 +585,7 @@ int main() {
 			res.set_content(Greska.dump(4), "application/json");
 		}
 		});
-	server.Get("/PrijaveZaPrvuGodinu", [&baza](const httplib::Request& req, httplib::Response& res) {
+	server.Get("/PrijaveZaPrvuGodinu", [&baza,&sesije,&sesijeMutex](const httplib::Request& req, httplib::Response& res) {
 		std::vector<Prijava>prijave = baza.UzmiSvePrijaveZaOdredjenuGodinu(1);
 		json rezultat = json::array();
 		for (const auto& p : prijave) {
@@ -596,8 +600,8 @@ int main() {
 			jp["Datum Prijave Ispita"] = p.DatumPrijave;
 			jp["Datum Polaganja Ispita"] = p.DatumPolaganja;
 			rezultat.push_back(jp);
-		}
-		res.set_content(rezultat.dump(4), "application/json");
+			}
+			res.set_content(rezultat.dump(4), "application/json");
 		});
 	server.Get("/PrijaveZaDruguGodinu", [&baza](const httplib::Request& req, httplib::Response& res) {
 		std::vector<Prijava>prijave = baza.UzmiSvePrijaveZaOdredjenuGodinu(2);
@@ -619,6 +623,31 @@ int main() {
 		});
 	server.Get("/PrijaveZaTrecuGodinu", [&baza](const httplib::Request& req, httplib::Response& res) {
 		std::vector<Prijava>prijave = baza.UzmiSvePrijaveZaOdredjenuGodinu(3);
+		json rezultat = json::array();
+		for (const auto& p : prijave) {
+			json jp;
+			jp["ID"] = p.ID;
+			jp["Ime i Prezime Studenta"] = p.ImePrezimeStudenta;
+			jp["Broj Indexa"] = p.BrojIndexa;
+			jp["Godina Studija"] = p.Godina;
+			jp["Naziv Predmeta"] = p.NazivPredmeta;
+			jp["Ime i Prezime Predmetnog Profesora"] = p.ImePrezimeProfesora;
+			jp["ECTS Bodovi"] = p.ECTS;
+			jp["Datum Prijave Ispita"] = p.DatumPrijave;
+			jp["Datum Polaganja Ispita"] = p.DatumPolaganja;
+			rezultat.push_back(jp);
+		}
+		res.set_content(rezultat.dump(4), "application/json");
+		});
+	server.Get("/moje-prijave", [&baza, &sesije, &sesijeMutex](const httplib::Request& req, httplib::Response& res) {
+		auto[UserName,Uloga] = PozivalacIzTokena(req, sesije, sesijeMutex);
+		int StudentID = baza.UzmiStudentID(UserName);
+		if (StudentID == -1) {
+			res.status = 403;
+			res.set_content("{\"Greska\":\"Racun nije povezan sa studentom\"}", "application/json");
+			return;
+		}
+		std::vector<Prijava>prijave = baza.UzmiMojePrijave(StudentID);
 		json rezultat = json::array();
 		for (const auto& p : prijave) {
 			json jp;
@@ -782,6 +811,23 @@ int main() {
 		});
 	server.Get("/Ispiti", [&baza](const httplib::Request& req, httplib::Response& res) {
 		std::vector<Ispit>ispiti = baza.UzmiSveIspite();
+		json rezultat = json::array();
+		for (const auto& i : ispiti) {
+			json ji;
+			ji["ID"] = i.ID;
+			ji["Ime i Prezime Studenta"] = i.ImePrezime;
+			ji["Broj Indexa"] = i.BrIndexa;
+			ji["Naziv Predmeta"] = i.Predmet;
+			ji["Datum Polaganja"] = i.DatumPolaganja;
+			ji["Ocjena"] = i.Ocjena;
+			rezultat.push_back(ji);
+		}
+		res.set_content(rezultat.dump(4), "application/json");
+		});
+	server.Get("/moji-ispiti", [&baza, &sesije, &sesijeMutex](const httplib::Request& req, httplib::Response& res) {
+		auto[UserName,Uloga] = PozivalacIzTokena(req, sesije, sesijeMutex);
+		int StudentID = baza.UzmiStudentID(UserName);
+		std::vector<Ispit>ispiti = baza.UzmiMojeIspite(StudentID);
 		json rezultat = json::array();
 		for (const auto& i : ispiti) {
 			json ji;
