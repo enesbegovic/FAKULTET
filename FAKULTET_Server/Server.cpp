@@ -183,6 +183,40 @@ int main() {
 		res.status = 200;
 		res.set_content("{\"Poruka\":\"Uspijesno povezivanje studenta i racuna\"}", "application/json");
 		});
+	server.Delete("/korisnici/:username/student", [&baza, &sesije, &sesijeMutex, &ulogeMutex](const httplib::Request& req, httplib::Response& res) {
+		string Meta = req.path_params.at("username");
+		{
+			std::lock_guard<mutex>lockUloga(ulogeMutex);
+			if (baza.UzmiUlogu(Meta).empty()) {
+				res.status = 404;
+				res.set_content("{\"Greska\":\"Korisnik ne postoji\"}", "application/json");
+				return;
+			}
+			if (baza.UzmiStudentID(Meta) == -1) {
+				res.status = 409;
+				res.set_content("{\"Greska\":\"Racun nije povezan sa studentom\"}", "application/json");
+				return;
+			}
+			if (!baza.RastaviVezuStudenta(Meta)) {
+				res.status = 500;
+				res.set_content("{\"Greska\":\"Neuspijeno rastavljanje veze studenta i racuna\"}", "application/json");
+				return;
+			}
+			{
+				std::lock_guard<mutex>lockSesije(sesijeMutex);
+				for (auto it = sesije.begin(); it != sesije.end();) {
+					if (Meta == it->second.UserName) {
+						it = sesije.erase(it);
+					}
+					else {
+						++it;
+					}
+				}
+			}
+			res.status = 200;
+			res.set_content("{\"Poruka\":\"Uspijesno rastavljena veza studenta i racuna\"}", "application/json");
+		}
+		});
 	server.Get("/", [](const httplib::Request& req, httplib::Response& res) {
 		res.set_content("Server radi!!!", "text/plain");
 		});
