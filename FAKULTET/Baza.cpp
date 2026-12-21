@@ -963,3 +963,22 @@ string Baza::UzmiIndexStudenta(int StudentID) {
 	}
 	return Index;
 }
+bool Baza::RastaviVezuStudenta(string UserName) {
+	sqlite3_stmt* rawStmt;
+	string sql =
+		"UPDATE Korisnici SET StudentID=NULL WHERE UserName=?;";
+	if (sqlite3_prepare_v2(db, sql.c_str(), -1, &rawStmt, nullptr) != SQLITE_OK) {
+		cout << "GRESKA PRI PRIPREMI RASTAVLJANJA STUDENTA I RACUNA:" << sqlite3_errmsg(db) << endl;
+		return false;
+	}
+	StmtPtr stmt(rawStmt);
+	sqlite3_bind_text(stmt.get(), 1, UserName.c_str(), -1, SQLITE_TRANSIENT);
+	if (sqlite3_step(stmt.get()) != SQLITE_DONE) {
+		cout << "GRESKA PRI RASTAVLJANJU STUDENTA I RACUNA:" << sqlite3_errmsg(db) << endl;
+		return false;
+	}
+	if (sqlite3_changes(db) == 0) {
+		return false;
+	}
+	return true;
+}

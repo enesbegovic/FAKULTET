@@ -79,4 +79,5 @@ public:
 	int StudentPostoji(string brIndexa);
 	bool StudentImaRacun(int StudentID);
 	string UzmiIndexStudenta(int StudentID);
+	bool RastaviVezuStudenta(string UserName);
 };
