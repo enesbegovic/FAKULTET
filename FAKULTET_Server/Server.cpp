@@ -73,6 +73,24 @@ void ObradiPrijavu(const httplib::Request& req, httplib::Response& res, Baza& ba
 		res.set_content(Greska.dump(4), "application/json");
 	}
 }
+void ObradiGetPrijave(const httplib::Request& req, httplib::Response& res, Baza& baza, int godina) {
+	std::vector<Prijava>prijave = baza.UzmiSvePrijaveZaOdredjenuGodinu(godina);
+	json rezultat = json::array();
+	for (const auto& p : prijave) {
+		json jp;
+		jp["ID"] = p.ID;
+		jp["Ime i Prezime Studenta"] = p.ImePrezimeStudenta;
+		jp["Broj Indexa"] = p.BrojIndexa;
+		jp["Godina Studija"] = p.Godina;
+		jp["Naziv Predmeta"] = p.NazivPredmeta;
+		jp["Ime i Prezime Predmetnog Profesora"] = p.ImePrezimeProfesora;
+		jp["ECTS Bodovi"] = p.ECTS;
+		jp["Datum Prijave Ispita"] = p.DatumPrijave;
+		jp["Datum Polaganja Ispita"] = p.DatumPolaganja;
+		rezultat.push_back(jp);
+	}
+	res.set_content(rezultat.dump(4), "application/json");
+}
 int main() {
 	if (sodium_init() < 0) {
 		std::cout << "Libsodium nije inicijaliziran" << std::endl;
@@ -661,59 +679,14 @@ int main() {
 			res.set_content(Greska.dump(4), "application/json");
 		}
 		});
-	server.Get("/PrijaveZaPrvuGodinu", [&baza,&sesije,&sesijeMutex](const httplib::Request& req, httplib::Response& res) {
-		std::vector<Prijava>prijave = baza.UzmiSvePrijaveZaOdredjenuGodinu(1);
-		json rezultat = json::array();
-		for (const auto& p : prijave) {
-			json jp;
-			jp["ID"] = p.ID;
-			jp["Ime i Prezime Studenta"] = p.ImePrezimeStudenta;
-			jp["Broj Indexa"] = p.BrojIndexa;
-			jp["Godina Studija"] = p.Godina;
-			jp["Naziv Predmeta"] = p.NazivPredmeta;
-			jp["Ime i Prezime Predmetnog Profesora"] = p.ImePrezimeProfesora;
-			jp["ECTS Bodovi"] = p.ECTS;
-			jp["Datum Prijave Ispita"] = p.DatumPrijave;
-			jp["Datum Polaganja Ispita"] = p.DatumPolaganja;
-			rezultat.push_back(jp);
-			}
-			res.set_content(rezultat.dump(4), "application/json");
+	server.Get("/PrijaveZaPrvuGodinu", [&baza](const httplib::Request& req, httplib::Response& res) {
+		ObradiGetPrijave(req, res, baza, 1);
 		});
 	server.Get("/PrijaveZaDruguGodinu", [&baza](const httplib::Request& req, httplib::Response& res) {
-		std::vector<Prijava>prijave = baza.UzmiSvePrijaveZaOdredjenuGodinu(2);
-		json rezultat = json::array();
-		for (const auto& p : prijave) {
-			json jp;
-			jp["ID"] = p.ID;
-			jp["Ime i Prezime Studenta"] = p.ImePrezimeStudenta;
-			jp["Broj Indexa"] = p.BrojIndexa;
-			jp["Godina Studija"] = p.Godina;
-			jp["Naziv Predmeta"] = p.NazivPredmeta;
-			jp["Ime i Prezime Predmetnog Profesora"] = p.ImePrezimeProfesora;
-			jp["ECTS Bodovi"] = p.ECTS;
-			jp["Datum Prijave Ispita"] = p.DatumPrijave;
-			jp["Datum Polaganja Ispita"] = p.DatumPolaganja;
-			rezultat.push_back(jp);
-		}
-		res.set_content(rezultat.dump(4), "application/json");
+		ObradiGetPrijave(req, res, baza, 2);
 		});
 	server.Get("/PrijaveZaTrecuGodinu", [&baza](const httplib::Request& req, httplib::Response& res) {
-		std::vector<Prijava>prijave = baza.UzmiSvePrijaveZaOdredjenuGodinu(3);
-		json rezultat = json::array();
-		for (const auto& p : prijave) {
-			json jp;
-			jp["ID"] = p.ID;
-			jp["Ime i Prezime Studenta"] = p.ImePrezimeStudenta;
-			jp["Broj Indexa"] = p.BrojIndexa;
-			jp["Godina Studija"] = p.Godina;
-			jp["Naziv Predmeta"] = p.NazivPredmeta;
-			jp["Ime i Prezime Predmetnog Profesora"] = p.ImePrezimeProfesora;
-			jp["ECTS Bodovi"] = p.ECTS;
-			jp["Datum Prijave Ispita"] = p.DatumPrijave;
-			jp["Datum Polaganja Ispita"] = p.DatumPolaganja;
-			rezultat.push_back(jp);
-		}
-		res.set_content(rezultat.dump(4), "application/json");
+		ObradiGetPrijave(req, res, baza, 3);
 		});
 	server.Get("/moje-prijave", [&baza, &sesije, &sesijeMutex](const httplib::Request& req, httplib::Response& res) {
 		auto[UserName,Uloga] = PozivalacIzTokena(req, sesije, sesijeMutex);
