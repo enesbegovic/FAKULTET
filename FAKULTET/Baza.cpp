@@ -982,3 +982,19 @@ bool Baza::RastaviVezuStudenta(string UserName) {
 	}
 	return true;
 }
+int Baza::UzmiGodinuPredmeta(string Naziv) {
+	sqlite3_stmt* rawStmt;
+	int Godina = -1;
+	string sql =
+		"SELECT GodinaKojojPredmetPripada FROM Predmeti WHERE Naziv=?;";
+	if (sqlite3_prepare_v2(db, sql.c_str(), -1, &rawStmt, nullptr) != SQLITE_OK) {
+		cout << "GRESKA PRI PRIPREMI UZIMANJA GODINE KOJOJ PREDMET PRIPRADA:" << sqlite3_errmsg(db) << endl;
+		return -1;
+	}
+	StmtPtr stmt(rawStmt);
+	sqlite3_bind_text(stmt.get(), 1, Naziv.c_str(), -1, SQLITE_TRANSIENT);
+	if (sqlite3_step(stmt.get()) == SQLITE_ROW) {
+		Godina = sqlite3_column_int(stmt.get(), 0);
+	}
+	return Godina;
+}

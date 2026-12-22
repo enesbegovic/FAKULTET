@@ -80,4 +80,5 @@ public:
 	bool StudentImaRacun(int StudentID);
 	string UzmiIndexStudenta(int StudentID);
 	bool RastaviVezuStudenta(string UserName);
+	int UzmiGodinuPredmeta(string Naziv);
 };

@@ -31,7 +31,7 @@ std::pair<string, string>PozivalacIzTokena(const httplib::Request& req, std::map
 	}
 	return { it->second.UserName,it->second.Uloga };
 }
-void ObradiPrijavu(const httplib::Request& req, httplib::Response& res, Baza& baza, map<string, Sesija>& sesije, mutex& sesijeMutex) {
+void ObradiPrijavu(const httplib::Request& req, httplib::Response& res, Baza& baza, map<string, Sesija>& sesije, mutex& sesijeMutex,int godina) {
 	try {
 		auto [username, uloga] = PozivalacIzTokena(req, sesije, sesijeMutex);
 		json tijelo = json::parse(req.body);
@@ -51,6 +51,17 @@ void ObradiPrijavu(const httplib::Request& req, httplib::Response& res, Baza& ba
 		string Predmet = tijelo.at("predmet");
 		string DatumPrijave = tijelo.at("prijava");
 		string DatumIspita = tijelo.at("ispit");
+		int GodinaPredmeta = baza.UzmiGodinuPredmeta(Predmet);
+		if (GodinaPredmeta == -1) {
+			res.status = 404;
+			res.set_content("{\"Greska\":\"Predmet sa ovim nazivom ne postoji\"}", "application/json");
+			return;
+		}
+		if (GodinaPredmeta != godina) {
+			res.status = 400;
+			res.set_content("{\"Greska\":\"Predmet ne pripada ovoj godini\"}", "application/json");
+			return;
+		}
 		baza.DodajPrijavu(Index, Predmet, DatumPrijave, DatumIspita);
 		res.status = 201;
 		res.set_content("{\"Poruka\":\"Prijava uspijeno dodana\"}", "application/json");
@@ -730,7 +741,7 @@ int main() {
 		res.set_content(rezultat.dump(4), "application/json");
 		});
 	server.Post("/PrijaveZaPrvuGodinu", [&](const httplib::Request& req, httplib::Response& res) {
-		ObradiPrijavu(req, res, baza, sesije, sesijeMutex);
+		ObradiPrijavu(req, res, baza, sesije, sesijeMutex, 1);
 		});
 	server.Delete("/PrijaveZaPrvuGodinu/:index/:predmet", [&baza](const httplib::Request& req, httplib::Response& res) {
 		try {
@@ -750,7 +761,7 @@ int main() {
 		}
 		});
 	server.Post("/PrijaveZaDruguGodinu", [&baza,&sesije,&sesijeMutex](const httplib::Request& req, httplib::Response& res) {
-		ObradiPrijavu(req, res, baza, sesije, sesijeMutex);
+		ObradiPrijavu(req, res, baza, sesije, sesijeMutex, 2);
 		});
 	server.Delete("/PrijaveZaDruguGodinu/:index/:predmet", [&baza](const httplib::Request& req, httplib::Response& res) {
 		try {
@@ -770,7 +781,7 @@ int main() {
 		}
 		});
 	server.Post("/PrijaveZaTrecuGodinu", [&baza,&sesije,&sesijeMutex](const httplib::Request& req, httplib::Response& res) {
-		ObradiPrijavu(req, res, baza, sesije, sesijeMutex);
+		ObradiPrijavu(req, res, baza, sesije, sesijeMutex, 3);
 		});
 	server.Delete("/PrijaveZaTrecuGodinu/:index/:predmet", [&baza](const httplib::Request& req, httplib::Response& res) {
 		try {
