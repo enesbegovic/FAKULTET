@@ -73,6 +73,42 @@ void ObradiPrijavu(const httplib::Request& req, httplib::Response& res, Baza& ba
 		res.set_content(Greska.dump(4), "application/json");
 	}
 }
+void ObradiGetPrijave(const httplib::Request& req, httplib::Response& res, Baza& baza, int godina) {
+	std::vector<Prijava>prijave = baza.UzmiSvePrijaveZaOdredjenuGodinu(godina);
+	json rezultat = json::array();
+	for (const auto& p : prijave) {
+		json jp;
+		jp["ID"] = p.ID;
+		jp["Ime i Prezime Studenta"] = p.ImePrezimeStudenta;
+		jp["Broj Indexa"] = p.BrojIndexa;
+		jp["Godina Studija"] = p.Godina;
+		jp["Naziv Predmeta"] = p.NazivPredmeta;
+		jp["Ime i Prezime Predmetnog Profesora"] = p.ImePrezimeProfesora;
+		jp["ECTS Bodovi"] = p.ECTS;
+		jp["Datum Prijave Ispita"] = p.DatumPrijave;
+		jp["Datum Polaganja Ispita"] = p.DatumPolaganja;
+		rezultat.push_back(jp);
+	}
+	res.set_content(rezultat.dump(4), "application/json");
+}
+void ObradiBrisanjePrijave(const httplib::Request& req, httplib::Response& res, Baza& baza) {
+	try {
+		string Index = req.path_params.at("index");
+		string Predmet = req.path_params.at("predmet");
+		int GodinaPredmeta = baza.UzmiGodinuPredmeta(Predmet);
+		baza.UkloniPrijavu(Index, Predmet);
+		json Poruka;
+		Poruka["Poruka"] = "Prijava je uspijesno uklonjena";
+		res.status = 200;
+		res.set_content(Poruka.dump(4), "application/json");
+	}
+	catch (const std::exception& e) {
+		json Greska;
+		Greska["Greska"] = e.what();
+		res.status = 400;
+		res.set_content(Greska.dump(4), "application/json");
+	}
+}
 int main() {
 	if (sodium_init() < 0) {
 		std::cout << "Libsodium nije inicijaliziran" << std::endl;
@@ -661,59 +697,14 @@ int main() {
 			res.set_content(Greska.dump(4), "application/json");
 		}
 		});
-	server.Get("/PrijaveZaPrvuGodinu", [&baza,&sesije,&sesijeMutex](const httplib::Request& req, httplib::Response& res) {
-		std::vector<Prijava>prijave = baza.UzmiSvePrijaveZaOdredjenuGodinu(1);
-		json rezultat = json::array();
-		for (const auto& p : prijave) {
-			json jp;
-			jp["ID"] = p.ID;
-			jp["Ime i Prezime Studenta"] = p.ImePrezimeStudenta;
-			jp["Broj Indexa"] = p.BrojIndexa;
-			jp["Godina Studija"] = p.Godina;
-			jp["Naziv Predmeta"] = p.NazivPredmeta;
-			jp["Ime i Prezime Predmetnog Profesora"] = p.ImePrezimeProfesora;
-			jp["ECTS Bodovi"] = p.ECTS;
-			jp["Datum Prijave Ispita"] = p.DatumPrijave;
-			jp["Datum Polaganja Ispita"] = p.DatumPolaganja;
-			rezultat.push_back(jp);
-			}
-			res.set_content(rezultat.dump(4), "application/json");
+	server.Get("/PrijaveZaPrvuGodinu", [&baza](const httplib::Request& req, httplib::Response& res) {
+		ObradiGetPrijave(req, res, baza, 1);
 		});
 	server.Get("/PrijaveZaDruguGodinu", [&baza](const httplib::Request& req, httplib::Response& res) {
-		std::vector<Prijava>prijave = baza.UzmiSvePrijaveZaOdredjenuGodinu(2);
-		json rezultat = json::array();
-		for (const auto& p : prijave) {
-			json jp;
-			jp["ID"] = p.ID;
-			jp["Ime i Prezime Studenta"] = p.ImePrezimeStudenta;
-			jp["Broj Indexa"] = p.BrojIndexa;
-			jp["Godina Studija"] = p.Godina;
-			jp["Naziv Predmeta"] = p.NazivPredmeta;
-			jp["Ime i Prezime Predmetnog Profesora"] = p.ImePrezimeProfesora;
-			jp["ECTS Bodovi"] = p.ECTS;
-			jp["Datum Prijave Ispita"] = p.DatumPrijave;
-			jp["Datum Polaganja Ispita"] = p.DatumPolaganja;
-			rezultat.push_back(jp);
-		}
-		res.set_content(rezultat.dump(4), "application/json");
+		ObradiGetPrijave(req, res, baza, 2);
 		});
 	server.Get("/PrijaveZaTrecuGodinu", [&baza](const httplib::Request& req, httplib::Response& res) {
-		std::vector<Prijava>prijave = baza.UzmiSvePrijaveZaOdredjenuGodinu(3);
-		json rezultat = json::array();
-		for (const auto& p : prijave) {
-			json jp;
-			jp["ID"] = p.ID;
-			jp["Ime i Prezime Studenta"] = p.ImePrezimeStudenta;
-			jp["Broj Indexa"] = p.BrojIndexa;
-			jp["Godina Studija"] = p.Godina;
-			jp["Naziv Predmeta"] = p.NazivPredmeta;
-			jp["Ime i Prezime Predmetnog Profesora"] = p.ImePrezimeProfesora;
-			jp["ECTS Bodovi"] = p.ECTS;
-			jp["Datum Prijave Ispita"] = p.DatumPrijave;
-			jp["Datum Polaganja Ispita"] = p.DatumPolaganja;
-			rezultat.push_back(jp);
-		}
-		res.set_content(rezultat.dump(4), "application/json");
+		ObradiGetPrijave(req, res, baza, 3);
 		});
 	server.Get("/moje-prijave", [&baza, &sesije, &sesijeMutex](const httplib::Request& req, httplib::Response& res) {
 		auto[UserName,Uloga] = PozivalacIzTokena(req, sesije, sesijeMutex);
@@ -744,61 +735,19 @@ int main() {
 		ObradiPrijavu(req, res, baza, sesije, sesijeMutex, 1);
 		});
 	server.Delete("/PrijaveZaPrvuGodinu/:index/:predmet", [&baza](const httplib::Request& req, httplib::Response& res) {
-		try {
-			string Index = req.path_params.at("index");
-			string Predmet = req.path_params.at("predmet");
-			baza.UkloniPrijavu(Index, Predmet);
-			json Poruka;
-			Poruka["Poruka"] = "Prijava je uspijesno uklonjena";
-			res.status = 200;
-			res.set_content(Poruka.dump(4), "application/json");
-		}
-		catch (const std::exception& e) {
-			json Greska;
-			Greska["Greska"] = e.what();
-			res.status = 400;
-			res.set_content(Greska.dump(4), "application/json");
-		}
+		ObradiBrisanjePrijave(req, res, baza);
 		});
 	server.Post("/PrijaveZaDruguGodinu", [&baza,&sesije,&sesijeMutex](const httplib::Request& req, httplib::Response& res) {
 		ObradiPrijavu(req, res, baza, sesije, sesijeMutex, 2);
 		});
 	server.Delete("/PrijaveZaDruguGodinu/:index/:predmet", [&baza](const httplib::Request& req, httplib::Response& res) {
-		try {
-			string Index = req.path_params.at("index");
-			string Predmet = req.path_params.at("predmet");
-			baza.UkloniPrijavu(Index, Predmet);
-			json Poruka;
-			Poruka["Poruka"] = "Prijava je uspijesno uklonjena";
-			res.status = 200;
-			res.set_content(Poruka.dump(4), "application/json");
-		}
-		catch (const std::exception& e) {
-			json Greska;
-			Greska["Greska"] = e.what();
-			res.status = 400;
-			res.set_content(Greska.dump(4), "application/json");
-		}
+		ObradiBrisanjePrijave(req, res, baza);
 		});
 	server.Post("/PrijaveZaTrecuGodinu", [&baza,&sesije,&sesijeMutex](const httplib::Request& req, httplib::Response& res) {
 		ObradiPrijavu(req, res, baza, sesije, sesijeMutex, 3);
 		});
 	server.Delete("/PrijaveZaTrecuGodinu/:index/:predmet", [&baza](const httplib::Request& req, httplib::Response& res) {
-		try {
-			string Index = req.path_params.at("index");
-			string Predmet = req.path_params.at("predmet");
-			baza.UkloniPrijavu(Index, Predmet);
-			json Poruka;
-			Poruka["Poruka"] = "Prijava je uspijesno uklonjena";
-			res.status = 200;
-			res.set_content(Poruka.dump(4), "application/json");
-		}
-		catch (const std::exception& e) {
-			json Greska;
-			Greska["Greska"] = e.what();
-			res.status = 400;
-			res.set_content(Greska.dump(4), "application/json");
-		}
+		ObradiBrisanjePrijave(req, res, baza);
 		});
 	server.Get("/Ispiti", [&baza](const httplib::Request& req, httplib::Response& res) {
 		std::vector<Ispit>ispiti = baza.UzmiSveIspite();
