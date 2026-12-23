@@ -143,6 +143,20 @@ void ObradiPostPredmeta(const httplib::Request& req, httplib::Response& res, Baz
 		res.set_content(Greska.dump(4), "application/json");
 	}
 }
+void ObradiGetPredmeta(const httplib::Request& req, httplib::Response& res, Baza& baza,int godina) {
+	std::vector<Predmet>predmeti = baza.UzmiSvePredmeteSaOdredjeneGodine(godina);
+	json rezultat = json::array();
+	for (const auto& p : predmeti) {
+		json jp;
+		jp["ID"] = p.ID;
+		jp["Naziv"] = p.Naziv;
+		jp["Predmetni Profesor"] = p.Profesor;
+		jp["ECTS Bodovi"] = p.ECTS;
+		jp["Godina Na Kojoj Se Predmet Nalazi:"] = p.Godina;
+		rezultat.push_back(jp);
+	}
+	res.set_content(rezultat.dump(4), "application/json");
+}
 int main() {
 	if (sodium_init() < 0) {
 		std::cout << "Libsodium nije inicijaliziran" << std::endl;
@@ -582,46 +596,13 @@ int main() {
 		}
 		});
 	server.Get("/PredmetiPrveGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
-		std::vector<Predmet>predmeti = baza.UzmiSvePredmeteSaOdredjeneGodine(1);
-		json rezultat = json::array();
-		for (const auto& p : predmeti) {
-			json jp;
-			jp["ID"] = p.ID;
-			jp["Naziv"] = p.Naziv;
-			jp["Predmetni Profesor"] = p.Profesor;
-			jp["ECTS Bodovi"] = p.ECTS;
-			jp["Godina Na Kojoj Se Predmet Nalazi:"] = p.Godina;
-			rezultat.push_back(jp);
-		}
-		res.set_content(rezultat.dump(4), "application/json");
+		ObradiGetPredmeta(req, res, baza, 1);
 		});
 	server.Get("/PredmetiDrugeGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
-		std::vector<Predmet>predmeti = baza.UzmiSvePredmeteSaOdredjeneGodine(2);
-		json rezultat = json::array();
-		for (const auto& p : predmeti) {
-			json jp;
-			jp["ID"] = p.ID;
-			jp["Naziv"] = p.Naziv;
-			jp["Predmetni Profesor"] = p.Profesor;
-			jp["ECTS Bodovi"] = p.ECTS;
-			jp["Godina Na Kojoj Se Predmet Nalazi:"] = p.Godina;
-			rezultat.push_back(jp);
-		}
-		res.set_content(rezultat.dump(4), "application/json");
+		ObradiGetPredmeta(req, res, baza, 2);
 		});
 	server.Get("/PredmetiTreceGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
-		std::vector<Predmet>predmeti = baza.UzmiSvePredmeteSaOdredjeneGodine(3);
-		json rezultat = json::array();
-		for (const auto& p : predmeti) {
-			json jp;
-			jp["ID"] = p.ID;
-			jp["Naziv"] = p.Naziv;
-			jp["Predmetni Profesor"] = p.Profesor;
-			jp["ECTS Bodovi"] = p.ECTS;
-			jp["Godina Na Kojoj Se Predmet Nalazi:"] = p.Godina;
-			rezultat.push_back(jp);
-		}
-		res.set_content(rezultat.dump(4), "application/json");
+		ObradiGetPredmeta(req, res, baza, 3);
 		});
 	server.Post("/PredmetiPrveGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
 		ObradiPostPredmeta(req, res, baza);
