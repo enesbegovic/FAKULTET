@@ -50,7 +50,7 @@ public:
 	void UkloniStudenta(string Index);
 	void PrikaziStudenteSaOdredjeneGodine(int GKP);
 	vector<Student>UzmiSveStudenteSaOdredjeneGodine(int godina);
-	void KreirajPredmet(string Naziv, string PredmetniProfesor, int ECTS, int GKPP);
+	int KreirajPredmet(string Naziv, string PredmetniProfesor, int ECTS, int GKPP);
 	int BrojPredmeta();
 	int UkloniPredmet(string Naziv);
 	void PrikaziPredmeteSaOdredjeneGodine(int GKPP);
