@@ -57,7 +57,7 @@ public:
 	vector<Predmet>UzmiSvePredmeteSaOdredjeneGodine(int godina);
 	int DodajPrijavu(string Student, string Predmet, string DatumPrijave, string DatumPolaganja);
 	int BrojPrijava();
-	void UkloniPrijavu(string Student, string Predmet);
+	bool UkloniPrijavu(string Student, string Predmet);
 	void PrikaziPrijaveZaOdredjenuGodinu(int godina);
 	vector<Prijava>UzmiSvePrijaveZaOdredjenuGodinu(int godina);
 	vector<Prijava>UzmiMojePrijave(int StudentID);

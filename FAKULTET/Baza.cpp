@@ -357,7 +357,7 @@ int Baza::DodajPrijavu(string Student, string Predmet, string DatumPrijave, stri
 	cout << "PRIJAVA USPIJESNO DODANA" << endl;
 	return PrijavaID;
 }
-void Baza::UkloniPrijavu(string Student, string Predmet) {
+bool Baza::UkloniPrijavu(string Student, string Predmet) {
 	sqlite3_stmt* rawStmtProvjerStudenta;
 	int StudentID = 0;
 	string ProvjeraStudenta =
@@ -365,7 +365,7 @@ void Baza::UkloniPrijavu(string Student, string Predmet) {
 	int rc = sqlite3_prepare_v2(db, ProvjeraStudenta.c_str(), -1, &rawStmtProvjerStudenta, nullptr);
 	if (rc != SQLITE_OK) {
 		cout << "GRESKA PRI PRIPREMI PROVJERE STUDENTA:" << sqlite3_errmsg(db) << endl;
-		return;
+		return false;
 	}
 	StmtPtr stmtProvjerStudenta(rawStmtProvjerStudenta);
 	sqlite3_bind_text(stmtProvjerStudenta.get(), 1, Student.c_str(), -1, SQLITE_TRANSIENT);
@@ -381,7 +381,7 @@ void Baza::UkloniPrijavu(string Student, string Predmet) {
 	int rc1 = sqlite3_prepare_v2(db, ProvjeraPredmeta.c_str(), -1, &rawStmtProvjeraPredmeta, nullptr);
 	if (rc1 != SQLITE_OK) {
 		cout << "GRESKA PRI PRIPREMI PROVJERE PREDMETA:" << sqlite3_errmsg(db) << endl;
-		return;
+		return false;
 	}
 	StmtPtr stmtProvjeraPredmeta(rawStmtProvjeraPredmeta);
 	sqlite3_bind_text(stmtProvjeraPredmeta.get(), 1, Predmet.c_str(), -1, SQLITE_TRANSIENT);
@@ -391,7 +391,7 @@ void Baza::UkloniPrijavu(string Student, string Predmet) {
 	
 	if (StudentID == 0 || PredmetID == 0) {
 		cout << "GRESKA PRI BRISANJU PRIJAVE-NEPOSTOJECI STUDENT-NEPOSTOJECI PREDMET!!!" << endl;
-		return;
+		return false;
 	}
 	sqlite3_stmt* rawStmt;
 	string sql =
@@ -399,7 +399,7 @@ void Baza::UkloniPrijavu(string Student, string Predmet) {
 	int rc2 = sqlite3_prepare_v2(db, sql.c_str(), -1, &rawStmt, nullptr);
 	if (rc2 != SQLITE_OK) {
 		cout << "GRESKA PRI PRIPREMI BRISANJA PRIJAVE:" << sqlite3_errmsg(db) << endl;
-		return;
+		return false;
 	}
 	StmtPtr stmt(rawStmt);
 	sqlite3_bind_int(stmt.get(), 1, StudentID);
@@ -407,9 +407,15 @@ void Baza::UkloniPrijavu(string Student, string Predmet) {
 	rc2 = sqlite3_step(stmt.get());
 	if (rc2 != SQLITE_DONE) {
 		cout << "GRESKA PRI BRISANJU PRIJAVE:" << sqlite3_errmsg(db) << endl;
-		return;
+		return false;
 	}
-	cout << "PRIJAVA USPIJENO UKLONJENA" << endl;
+	if (sqlite3_changes(db) == 0) {
+		return false;
+	}
+	else {
+		cout << "PRIJAVA USPIJESNO UKLONJENA" << endl;
+		return true;
+	}
 }
 void Baza::PrikaziPrijaveZaOdredjenuGodinu(int godina) {
 	sqlite3_stmt* rawStmt;
