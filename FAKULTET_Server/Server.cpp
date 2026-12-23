@@ -157,6 +157,22 @@ void ObradiGetPredmeta(const httplib::Request& req, httplib::Response& res, Baza
 	}
 	res.set_content(rezultat.dump(4), "application/json");
 }
+void ObradiDeletePredmeta(const httplib::Request& req, httplib::Response& res, Baza& baza) {
+	try {
+		string naziv = req.path_params.at("naziv");
+		baza.UkloniPredmet(naziv);
+		json Poruka;
+		Poruka["Poruka"] = "Predmet uspijesno uklonjen";
+		res.status = 200;
+		res.set_content(Poruka.dump(4), "application/json");
+	}
+	catch (const std::exception& e) {
+		json Greska;
+		Greska["Greska"] = e.what();
+		res.status = 400;
+		res.set_content(Greska.dump(4), "application/json");
+	}
+}
 int main() {
 	if (sodium_init() < 0) {
 		std::cout << "Libsodium nije inicijaliziran" << std::endl;
@@ -608,58 +624,19 @@ int main() {
 		ObradiPostPredmeta(req, res, baza);
 		});
 	server.Delete("/PredmetiPrveGodine/:naziv", [&baza](const httplib::Request& req, httplib::Response& res) {
-		try {
-			string naziv = req.path_params.at("naziv");
-			baza.UkloniPredmet(naziv);
-			json Poruka;
-			Poruka["Poruka"] = "Predmet uspijesno uklonjen";
-			res.status = 200;
-			res.set_content(Poruka.dump(4), "application/json");
-		}
-		catch (const std::exception& e) {
-			json Greska;
-			Greska["Greska"] = e.what();
-			res.status = 400;
-			res.set_content(Greska.dump(4), "application/json");
-		}
+		ObradiDeletePredmeta(req, res, baza);
 		});
 	server.Post("/PredmetiDrugeGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
 		ObradiPostPredmeta(req, res, baza);
 		});
 	server.Delete("/PredmetiDrugeGodine/:naziv", [&baza](const httplib::Request& req, httplib::Response& res) {
-		try {
-			string naziv = req.path_params.at("naziv");
-			baza.UkloniPredmet(naziv);
-			json Poruka;
-			Poruka["Poruka"] = "Predmet uspijesno uklonjen";
-			res.status = 200;
-			res.set_content(Poruka.dump(4), "application/json");
-		}
-		catch (const std::exception& e) {
-			json Greska;
-			Greska["Greska"] = e.what();
-			res.status = 400;
-			res.set_content(Greska.dump(4), "application/json");
-		}
+		ObradiDeletePredmeta(req, res, baza);
 		});
 	server.Post("/PredmetiTreceGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
 		ObradiPostPredmeta(req, res, baza);
 		});
 	server.Delete("/PredmetiTreceGodine/:naziv", [&baza](const httplib::Request& req, httplib::Response& res) {
-		try {
-			string naziv = req.path_params.at("naziv");
-			baza.UkloniPredmet(naziv);
-			json Poruka;
-			Poruka["Poruka"] = "Predmet uspijesno uklonjen";
-			res.status = 200;
-			res.set_content(Poruka.dump(4), "application/json");
-		}
-		catch (const std::exception& e) {
-			json Greska;
-			Greska["Greska"] = e.what();
-			res.status = 400;
-			res.set_content(Greska.dump(4), "application/json");
-		}
+		ObradiDeletePredmeta(req, res, baza);
 		});
 	server.Get("/PrijaveZaPrvuGodinu", [&baza](const httplib::Request& req, httplib::Response& res) {
 		ObradiGetPrijave(req, res, baza, 1);
