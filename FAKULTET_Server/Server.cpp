@@ -91,12 +91,26 @@ void ObradiGetPrijave(const httplib::Request& req, httplib::Response& res, Baza&
 	}
 	res.set_content(rezultat.dump(4), "application/json");
 }
-void ObradiBrisanjePrijave(const httplib::Request& req, httplib::Response& res, Baza& baza) {
+void ObradiBrisanjePrijave(const httplib::Request& req, httplib::Response& res, Baza& baza,int godina) {
 	try {
 		string Index = req.path_params.at("index");
 		string Predmet = req.path_params.at("predmet");
 		int GodinaPredmeta = baza.UzmiGodinuPredmeta(Predmet);
-		baza.UkloniPrijavu(Index, Predmet);
+		if (GodinaPredmeta == -1) {
+			res.status = 404;
+			res.set_content("{\"Greska\":\"Trazeni predmet ne postoji\"}", "application/json");
+			return;
+		}
+		if (GodinaPredmeta != godina) {
+			res.status = 400;
+			res.set_content("{\"Greska\":\"Trazeni predmet se ne nalazi na ovoj godini\"}", "application/json");
+			return;
+		}
+		if (!baza.UkloniPrijavu(Index, Predmet)) {
+			res.status = 404;
+			res.set_content("{\"Greska\":\"Prijava ne postoji\"}", "application/json");
+			return;
+		}
 		json Poruka;
 		Poruka["Poruka"] = "Prijava je uspijesno uklonjena";
 		res.status = 200;
@@ -735,19 +749,19 @@ int main() {
 		ObradiPrijavu(req, res, baza, sesije, sesijeMutex, 1);
 		});
 	server.Delete("/PrijaveZaPrvuGodinu/:index/:predmet", [&baza](const httplib::Request& req, httplib::Response& res) {
-		ObradiBrisanjePrijave(req, res, baza);
+		ObradiBrisanjePrijave(req, res, baza, 1);
 		});
 	server.Post("/PrijaveZaDruguGodinu", [&baza,&sesije,&sesijeMutex](const httplib::Request& req, httplib::Response& res) {
 		ObradiPrijavu(req, res, baza, sesije, sesijeMutex, 2);
 		});
 	server.Delete("/PrijaveZaDruguGodinu/:index/:predmet", [&baza](const httplib::Request& req, httplib::Response& res) {
-		ObradiBrisanjePrijave(req, res, baza);
+		ObradiBrisanjePrijave(req, res, baza, 2);
 		});
 	server.Post("/PrijaveZaTrecuGodinu", [&baza,&sesije,&sesijeMutex](const httplib::Request& req, httplib::Response& res) {
 		ObradiPrijavu(req, res, baza, sesije, sesijeMutex, 3);
 		});
 	server.Delete("/PrijaveZaTrecuGodinu/:index/:predmet", [&baza](const httplib::Request& req, httplib::Response& res) {
-		ObradiBrisanjePrijave(req, res, baza);
+		ObradiBrisanjePrijave(req, res, baza, 3);
 		});
 	server.Get("/Ispiti", [&baza](const httplib::Request& req, httplib::Response& res) {
 		std::vector<Ispit>ispiti = baza.UzmiSveIspite();
