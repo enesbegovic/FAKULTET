@@ -221,7 +221,7 @@ void Baza::KreirajPredmet(string Naziv, string PredmetniProfesor, int ECTS, int 
 	}
 	cout << "PREDMET USPJESNO DODAN" << endl;
 }
-void Baza::UkloniPredmet(string Naziv) {
+int Baza::UkloniPredmet(string Naziv) {
 	sqlite3_stmt* rawStmtProvjera;
 	int count = 0;
 	string Provjera =
@@ -229,7 +229,7 @@ void Baza::UkloniPredmet(string Naziv) {
 	int rc = sqlite3_prepare_v2(db, Provjera.c_str(), -1, &rawStmtProvjera, nullptr);
 	if (rc != SQLITE_OK) {
 		cout << "GRESKA PRI PRIPREMI PROVJERE:" << sqlite3_errmsg(db) << endl;
-		return;
+		return -1;
 	}
 	StmtPtr stmtProvjera(rawStmtProvjera);
 	sqlite3_bind_text(stmtProvjera.get(), 1, Naziv.c_str(), -1, SQLITE_TRANSIENT);
@@ -238,7 +238,7 @@ void Baza::UkloniPredmet(string Naziv) {
 	}
 	if (count == 0) {
 		cout << "NE POSTOJI TRAZENI PREDMET!!!" << endl;
-		return;
+		return -1;
 	}
 	sqlite3_stmt* rawStmt;
 	string sql =
@@ -246,16 +246,21 @@ void Baza::UkloniPredmet(string Naziv) {
 	int rc1 = sqlite3_prepare_v2(db, sql.c_str(), -1, &rawStmt, nullptr);
 	if (rc1 != SQLITE_OK) {
 		cout << "GRESKA PRI PRIPREMI UKLANJANJA PREDMETA:" << sqlite3_errmsg(db) << endl;
-		return;
+		return -1;
 	}
 	StmtPtr stmt(rawStmt);
 	sqlite3_bind_text(stmt.get(), 1, Naziv.c_str(), -1, SQLITE_TRANSIENT);
 	rc1 = sqlite3_step(stmt.get());
+	if (rc1 == SQLITE_CONSTRAINT) {
+		cout << "PREDMET IMA PRIJAVE,NE MOZE SE UKLONITI" << endl;
+		return 0;
+	}
 	if (rc1 != SQLITE_DONE) {
 		cout << "GRESKA PRI UKLANJANU PREDMETA:" << sqlite3_errmsg(db) << endl;
-		return;
+		return -1;
 	}
 	cout << "PREDMET USPJESNO UKLONJEN" << endl;
+	return 1;
 }
 void Baza::PrikaziPredmeteSaOdredjeneGodine(int GKPP) {
 	sqlite3_stmt* rawStmt;

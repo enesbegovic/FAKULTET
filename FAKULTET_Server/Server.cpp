@@ -157,10 +157,31 @@ void ObradiGetPredmeta(const httplib::Request& req, httplib::Response& res, Baza
 	}
 	res.set_content(rezultat.dump(4), "application/json");
 }
-void ObradiDeletePredmeta(const httplib::Request& req, httplib::Response& res, Baza& baza) {
+void ObradiDeletePredmeta(const httplib::Request& req, httplib::Response& res, Baza& baza,int godina) {
 	try {
 		string naziv = req.path_params.at("naziv");
-		baza.UkloniPredmet(naziv);
+		int GodinaPredmeta = baza.UzmiGodinuPredmeta(naziv);
+		if (GodinaPredmeta == -1) {
+			res.status = 404;
+			res.set_content("{\"Greska\":\"Trazeni predmet ne postoji\"}", "application/json");
+			return;
+		}
+		if (GodinaPredmeta != godina) {
+			res.status = 400;
+			res.set_content("{\"Greska\":\"Trazeni predmet se ne nalazi na ovoj godini\"}", "application/json");
+			return;
+		}
+		int rezultat=baza.UkloniPredmet(naziv);
+		if (rezultat == 0) {
+			res.status = 409;
+			res.set_content("{\"Greska\":\"Trazeni predmet ima prijave, ne moze se ukloniti\"}", "application/json");
+			return;
+		}
+		if (rezultat == -1) {
+			res.status = 500;
+			res.set_content("{\"Greska\":\"Greska pri uklanjanju predmeta\"}", "application/json");
+			return;
+		}
 		json Poruka;
 		Poruka["Poruka"] = "Predmet uspijesno uklonjen";
 		res.status = 200;
@@ -624,19 +645,19 @@ int main() {
 		ObradiPostPredmeta(req, res, baza);
 		});
 	server.Delete("/PredmetiPrveGodine/:naziv", [&baza](const httplib::Request& req, httplib::Response& res) {
-		ObradiDeletePredmeta(req, res, baza);
+		ObradiDeletePredmeta(req, res, baza, 1);
 		});
 	server.Post("/PredmetiDrugeGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
 		ObradiPostPredmeta(req, res, baza);
 		});
 	server.Delete("/PredmetiDrugeGodine/:naziv", [&baza](const httplib::Request& req, httplib::Response& res) {
-		ObradiDeletePredmeta(req, res, baza);
+		ObradiDeletePredmeta(req, res, baza, 2);
 		});
 	server.Post("/PredmetiTreceGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
 		ObradiPostPredmeta(req, res, baza);
 		});
 	server.Delete("/PredmetiTreceGodine/:naziv", [&baza](const httplib::Request& req, httplib::Response& res) {
-		ObradiDeletePredmeta(req, res, baza);
+		ObradiDeletePredmeta(req, res, baza, 3);
 		});
 	server.Get("/PrijaveZaPrvuGodinu", [&baza](const httplib::Request& req, httplib::Response& res) {
 		ObradiGetPrijave(req, res, baza, 1);
