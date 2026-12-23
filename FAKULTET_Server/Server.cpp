@@ -123,14 +123,29 @@ void ObradiBrisanjePrijave(const httplib::Request& req, httplib::Response& res, 
 		res.set_content(Greska.dump(4), "application/json");
 	}
 }
-void ObradiPostPredmeta(const httplib::Request& req, httplib::Response& res, Baza& baza) {
+void ObradiPostPredmeta(const httplib::Request& req, httplib::Response& res, Baza& baza,int godina) {
 	try {
 		json tijelo = json::parse(req.body);
 		string Naziv = tijelo.at("naziv");
 		string Profesor = tijelo.at("profesor");
 		int ECTS = tijelo.at("ECTS");
 		int Godina = tijelo.at("godina");
-		baza.KreirajPredmet(Naziv, Profesor, ECTS, Godina);
+		if (Godina != godina) {
+			res.status = 400;
+			res.set_content("{\"Greska\":\"Godina na kojoj se predmet nalazi ne odgovara ruti\"}", "application/json");
+			return;
+		}
+		int rezultat=baza.KreirajPredmet(Naziv, Profesor, ECTS, Godina);
+		if (rezultat == 0) {
+			res.status = 409;
+			res.set_content("{\"Greska\":\"Predmet vec postoji\"}", "application/json");
+			return;
+		}
+		if (rezultat == -1) {
+			res.status = 500;
+			res.set_content("{\"Greska\":\"Greska pri dodavanju predmeta\"}", "application/json");
+			return;
+		}
 		json Poruka;
 		Poruka["Poruka"] = "Predmet je uspijesno dodan";
 		res.status = 201;
@@ -157,10 +172,31 @@ void ObradiGetPredmeta(const httplib::Request& req, httplib::Response& res, Baza
 	}
 	res.set_content(rezultat.dump(4), "application/json");
 }
-void ObradiDeletePredmeta(const httplib::Request& req, httplib::Response& res, Baza& baza) {
+void ObradiDeletePredmeta(const httplib::Request& req, httplib::Response& res, Baza& baza,int godina) {
 	try {
 		string naziv = req.path_params.at("naziv");
-		baza.UkloniPredmet(naziv);
+		int GodinaPredmeta = baza.UzmiGodinuPredmeta(naziv);
+		if (GodinaPredmeta == -1) {
+			res.status = 404;
+			res.set_content("{\"Greska\":\"Trazeni predmet ne postoji\"}", "application/json");
+			return;
+		}
+		if (GodinaPredmeta != godina) {
+			res.status = 400;
+			res.set_content("{\"Greska\":\"Trazeni predmet se ne nalazi na ovoj godini\"}", "application/json");
+			return;
+		}
+		int rezultat=baza.UkloniPredmet(naziv);
+		if (rezultat == 0) {
+			res.status = 409;
+			res.set_content("{\"Greska\":\"Trazeni predmet ima prijave, ne moze se ukloniti\"}", "application/json");
+			return;
+		}
+		if (rezultat == -1) {
+			res.status = 500;
+			res.set_content("{\"Greska\":\"Greska pri uklanjanju predmeta\"}", "application/json");
+			return;
+		}
 		json Poruka;
 		Poruka["Poruka"] = "Predmet uspijesno uklonjen";
 		res.status = 200;
@@ -621,22 +657,22 @@ int main() {
 		ObradiGetPredmeta(req, res, baza, 3);
 		});
 	server.Post("/PredmetiPrveGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
-		ObradiPostPredmeta(req, res, baza);
+		ObradiPostPredmeta(req, res, baza, 1);
 		});
 	server.Delete("/PredmetiPrveGodine/:naziv", [&baza](const httplib::Request& req, httplib::Response& res) {
-		ObradiDeletePredmeta(req, res, baza);
+		ObradiDeletePredmeta(req, res, baza, 1);
 		});
 	server.Post("/PredmetiDrugeGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
-		ObradiPostPredmeta(req, res, baza);
+		ObradiPostPredmeta(req, res, baza, 2);
 		});
 	server.Delete("/PredmetiDrugeGodine/:naziv", [&baza](const httplib::Request& req, httplib::Response& res) {
-		ObradiDeletePredmeta(req, res, baza);
+		ObradiDeletePredmeta(req, res, baza, 2);
 		});
 	server.Post("/PredmetiTreceGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
-		ObradiPostPredmeta(req, res, baza);
+		ObradiPostPredmeta(req, res, baza, 3);
 		});
 	server.Delete("/PredmetiTreceGodine/:naziv", [&baza](const httplib::Request& req, httplib::Response& res) {
-		ObradiDeletePredmeta(req, res, baza);
+		ObradiDeletePredmeta(req, res, baza, 3);
 		});
 	server.Get("/PrijaveZaPrvuGodinu", [&baza](const httplib::Request& req, httplib::Response& res) {
 		ObradiGetPrijave(req, res, baza, 1);
