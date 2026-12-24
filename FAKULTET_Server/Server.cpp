@@ -243,6 +243,22 @@ void ObradiGetStudenata(const httplib::Request& req, httplib::Response& res, Baz
 	}
 	res.set_content(rezultat.dump(4), "application/json");
 }
+void ObradiDeleteStudenata(const httplib::Request& req, httplib::Response& res, Baza& baza) {
+	try {
+		string Index = req.path_params.at("index");
+		baza.UkloniStudenta(Index);
+		json Poruka;
+		Poruka["Poruka"] = "Student uspijesno uklonjen";
+		res.status = 200;
+		res.set_content(Poruka.dump(4), "application/json");
+	}
+	catch (const std::exception& e) {
+		json Greska;
+		Greska["Greska"] = e.what();
+		res.status = 400;
+		res.set_content(Greska.dump(4), "application/json");
+	}
+}
 int main() {
 	if (sodium_init() < 0) {
 		std::cout << "Libsodium nije inicijaliziran" << std::endl;
@@ -544,58 +560,19 @@ int main() {
 		ObradiPostStudenata(req, res, baza);
 		});
 	server.Delete("/StudentiPrveGodine/:index", [&baza](const httplib::Request& req, httplib::Response& res) {
-		try {
-			string Index = req.path_params.at("index");
-			baza.UkloniStudenta(Index);
-			json Poruka;
-			Poruka["Poruka"] = "Student uspijesno uklonjen";
-			res.status = 200;
-			res.set_content(Poruka.dump(4), "application/json");
-		}
-		catch (const std::exception& e) {
-			json Greska;
-			Greska["Greska"] = e.what();
-			res.status = 400;
-			res.set_content(Greska.dump(4), "application/json");
-		}
+		ObradiDeleteStudenata(req, res, baza);
 		});
 	server.Post("/StudentiDrugeGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
 		ObradiPostStudenata(req, res, baza);
 		});
 	server.Delete("/StudentiDrugeGodine/:index", [&baza](const httplib::Request& req, httplib::Response& res) {
-		try {
-			string Index = req.path_params.at("index");
-			baza.UkloniStudenta(Index);
-			json Poruka;
-			Poruka["Poruka"] = "Student uspijesno uklonjen";
-			res.status = 200;
-			res.set_content(Poruka.dump(4), "application/json");
-		}
-		catch (const std::exception& e) {
-			json Greska;
-			Greska["Greska"] = e.what();
-			res.status = 400;
-			res.set_content(Greska.dump(4), "application/json");
-		}
+		ObradiDeleteStudenata(req, res, baza);
 		});
 	server.Post("/StudentiTreceGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
 		ObradiPostStudenata(req, res, baza);
 		});
 	server.Delete("/StudentiTreceGodine/:index", [&baza](const httplib::Request& req, httplib::Response& res) {
-		try {
-			string Index = req.path_params.at("index");
-			baza.UkloniStudenta(Index);
-			json Poruka;
-			Poruka["Poruka"] = "Student uspijesno uklonjen";
-			res.status = 200;
-			res.set_content(Poruka.dump(4), "application/json");
-		}
-		catch (const std::exception& e) {
-			json Greska;
-			Greska["Greska"] = e.what();
-			res.status = 400;
-			res.set_content(Greska.dump(4), "application/json");
-		}
+		ObradiDeleteStudenata(req, res, baza);
 		});
 	server.Get("/PredmetiPrveGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
 		ObradiGetPredmeta(req, res, baza, 1);
