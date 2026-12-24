@@ -209,6 +209,26 @@ void ObradiDeletePredmeta(const httplib::Request& req, httplib::Response& res, B
 		res.set_content(Greska.dump(4), "application/json");
 	}
 }
+void ObradiPostStudenata(const httplib::Request& req, httplib::Response& res, Baza& baza) {
+	try {
+		json tijelo = json::parse(req.body);
+		string ImePrezime = tijelo.at("imeprezime");
+		string DatumRodjenja = tijelo.at("datumrodjenja");
+		string index = tijelo.at("index");
+		int godina = tijelo.at("godina");
+		baza.KreirajStudenta(ImePrezime, DatumRodjenja, index, godina);
+		json Poruka;
+		Poruka["Poruka"] = "Student je uspijesno dodan";
+		res.status = 201;
+		res.set_content(Poruka.dump(4), "application/json");
+	}
+	catch (const std::exception& e) {
+		json Greska;
+		Greska["Greska"] = e.what();
+		res.status = 400;
+		res.set_content(Greska.dump(4), "application/json");
+	}
+}
 int main() {
 	if (sodium_init() < 0) {
 		std::cout << "Libsodium nije inicijaliziran" << std::endl;
@@ -540,24 +560,7 @@ int main() {
 		res.set_content(rezultat.dump(4), "application/json");
 		});
 	server.Post("/StudentiPrveGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
-		try {
-			json tijelo = json::parse(req.body);
-			string ImePrezime = tijelo.at("imeprezime");
-			string DatumRodjenja = tijelo.at("datumrodjenja");
-			string index = tijelo.at("index");
-			int godina = tijelo.at("godina");
-			baza.KreirajStudenta(ImePrezime, DatumRodjenja, index, godina);
-			json Poruka;
-			Poruka["Poruka"] = "Student je uspijesno dodan";
-			res.status = 201;
-			res.set_content(Poruka.dump(4), "application/json");
-		}
-		catch (const std::exception& e) {
-			json Greska;
-			Greska["Greska"] = e.what();
-			res.status = 400;
-			res.set_content(Greska.dump(4), "application/json");
-		}
+		ObradiPostStudenata(req, res, baza);
 		});
 	server.Delete("/StudentiPrveGodine/:index", [&baza](const httplib::Request& req, httplib::Response& res) {
 		try {
@@ -576,24 +579,7 @@ int main() {
 		}
 		});
 	server.Post("/StudentiDrugeGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
-		try {
-			json tijelo = json::parse(req.body);
-			string ImePrezime = tijelo.at("imeprezime");
-			string DatumRodjenja = tijelo.at("datumrodjenja");
-			string index = tijelo.at("index");
-			int godina = tijelo.at("godina");
-			baza.KreirajStudenta(ImePrezime, DatumRodjenja, index, godina);
-			json Poruka;
-			Poruka["Poruka"] = "Student je uspijesno dodan";
-			res.status = 201;
-			res.set_content(Poruka.dump(4), "application/json");
-		}
-		catch (const std::exception& e) {
-			json Greska;
-			Greska["Greska"] = e.what();
-			res.status = 400;
-			res.set_content(Greska.dump(4), "application/json");
-		}
+		ObradiPostStudenata(req, res, baza);
 		});
 	server.Delete("/StudentiDrugeGodine/:index", [&baza](const httplib::Request& req, httplib::Response& res) {
 		try {
@@ -612,24 +598,7 @@ int main() {
 		}
 		});
 	server.Post("/StudentiTreceGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
-		try {
-			json tijelo = json::parse(req.body);
-			string ImePrezime = tijelo.at("imeprezime");
-			string DatumRodjenja = tijelo.at("datumrodjenja");
-			string index = tijelo.at("index");
-			int godina = tijelo.at("godina");
-			baza.KreirajStudenta(ImePrezime, DatumRodjenja, index, godina);
-			json Poruka;
-			Poruka["Poruka"] = "Student je uspijesno dodan";
-			res.status = 201;
-			res.set_content(Poruka.dump(4), "application/json");
-		}
-		catch (const std::exception& e) {
-			json Greska;
-			Greska["Greska"] = e.what();
-			res.status = 400;
-			res.set_content(Greska.dump(4), "application/json");
-		}
+		ObradiPostStudenata(req, res, baza);
 		});
 	server.Delete("/StudentiTreceGodine/:index", [&baza](const httplib::Request& req, httplib::Response& res) {
 		try {
