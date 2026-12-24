@@ -229,6 +229,20 @@ void ObradiPostStudenata(const httplib::Request& req, httplib::Response& res, Ba
 		res.set_content(Greska.dump(4), "application/json");
 	}
 }
+void ObradiGetStudenata(const httplib::Request& req, httplib::Response& res, Baza& baza,int godina) {
+	std::vector<Student>studenti = baza.UzmiSveStudenteSaOdredjeneGodine(godina);
+	json rezultat = json::array();
+	for (const auto& s : studenti) {
+		json js;
+		js["ID"] = s.ID;
+		js["Ime i Prezime"] = s.ImePrezime;
+		js["Datum Rodjenja"] = s.DatumRodjenja;
+		js["Broj Indexa"] = s.BrojIndexa;
+		js["Godina Studija"] = s.Godina;
+		rezultat.push_back(js);
+	}
+	res.set_content(rezultat.dump(4), "application/json");
+}
 int main() {
 	if (sodium_init() < 0) {
 		std::cout << "Libsodium nije inicijaliziran" << std::endl;
@@ -518,46 +532,13 @@ int main() {
 		res.set_content("{\"Poruka\":\"Odjava uspijesna\"}", "application/json");
 		});
 	server.Get("/StudentiPrveGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
-		std::vector<Student>studenti = baza.UzmiSveStudenteSaOdredjeneGodine(1);
-		json rezultat = json::array();
-		for (const auto& s : studenti) {
-			json js;
-			js["ID"] = s.ID;
-			js["Ime i Prezime"] = s.ImePrezime;
-			js["Datum Rodjenja"] = s.DatumRodjenja;
-			js["Broj Indexa"] = s.BrojIndexa;
-			js["Godina Studija"] = s.Godina;
-			rezultat.push_back(js);
-		}
-		res.set_content(rezultat.dump(4), "application/json");
+		ObradiGetStudenata(req, res, baza, 1);
 		});
 	server.Get("/StudentiDrugeGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
-		std::vector<Student>studenti = baza.UzmiSveStudenteSaOdredjeneGodine(2);
-		json rezultat = json::array();
-		for (const auto& s : studenti) {
-			json js;
-			js["ID"] = s.ID;
-			js["Ime i Prezime"] = s.ImePrezime;
-			js["Datum Rodjenja"] = s.DatumRodjenja;
-			js["Broj Indexa"] = s.BrojIndexa;
-			js["Godina Studija"] = s.Godina;
-			rezultat.push_back(js);
-		}
-		res.set_content(rezultat.dump(4), "application/json");
+		ObradiGetStudenata(req, res, baza, 2);
 		});
 	server.Get("/StudentiTreceGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
-		std::vector<Student>studenti = baza.UzmiSveStudenteSaOdredjeneGodine(3);
-		json rezultat = json::array();
-		for (const auto& s : studenti) {
-			json js;
-			js["ID"] = s.ID;
-			js["Ime i Prezime"] = s.ImePrezime;
-			js["Datum Rodjenja"] = s.DatumRodjenja;
-			js["Broj Indexa"] = s.BrojIndexa;
-			js["Godina Studija"] = s.Godina;
-			rezultat.push_back(js);
-		}
-		res.set_content(rezultat.dump(4), "application/json");
+		ObradiGetStudenata(req, res, baza, 3);
 		});
 	server.Post("/StudentiPrveGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
 		ObradiPostStudenata(req, res, baza);
