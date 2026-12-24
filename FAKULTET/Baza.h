@@ -47,7 +47,7 @@ public:
 	void KreirajTabelu();
 	int KreirajStudenta(string PrezimeIme, string DatumRodjenja, string Index, int GKP);
 	int BrojStudenata();
-	void UkloniStudenta(string Index);
+	int UkloniStudenta(string Index);
 	void PrikaziStudenteSaOdredjeneGodine(int GKP);
 	vector<Student>UzmiSveStudenteSaOdredjeneGodine(int godina);
 	int KreirajPredmet(string Naziv, string PredmetniProfesor, int ECTS, int GKPP);
@@ -81,4 +81,5 @@ public:
 	string UzmiIndexStudenta(int StudentID);
 	bool RastaviVezuStudenta(string UserName);
 	int UzmiGodinuPredmeta(string Naziv);
+	int UzmiGodinuStudenta(string Index);
 };
