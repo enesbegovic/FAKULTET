@@ -65,7 +65,7 @@ void Baza::KreirajTabelu() {
 		"StudentID INTEGER UNIQUE REFERENCES Studenti(ID));";
 	IzvrsiUpit(KreirajKorisnika, "GRESKA PRI KREIRANJU TABELE KORISNICI");
 }
-void Baza::KreirajStudenta(string PrezimeIme, string DatumRodjenja, string Index, int GKP) {
+int Baza::KreirajStudenta(string PrezimeIme, string DatumRodjenja, string Index, int GKP) {
 	sqlite3_stmt* rawStmtProvjera;
 	int count = 0;
 	string Provjera =
@@ -73,7 +73,7 @@ void Baza::KreirajStudenta(string PrezimeIme, string DatumRodjenja, string Index
 	int rc = sqlite3_prepare_v2(db, Provjera.c_str(), -1, &rawStmtProvjera, nullptr);
 	if (rc != SQLITE_OK) {
 		cout << "GRESKA PRI PRIPREMI PROVJERE STUDENTA:" << sqlite3_errmsg(db) << endl;
-		return;
+		return -1;
 	}
 	StmtPtr stmtProvjera(rawStmtProvjera);
 	sqlite3_bind_text(stmtProvjera.get(), 1, Index.c_str(), -1, SQLITE_TRANSIENT);
@@ -82,7 +82,7 @@ void Baza::KreirajStudenta(string PrezimeIme, string DatumRodjenja, string Index
 	}
 	if (count > 0) {
 		cout << "STUDENT VEC POSTOJI!!!" << endl;
-		return;
+		return 0;
 	}
 	sqlite3_stmt* rawStmt;
 	string sql =
@@ -90,7 +90,7 @@ void Baza::KreirajStudenta(string PrezimeIme, string DatumRodjenja, string Index
 	int rc1 = sqlite3_prepare_v2(db, sql.c_str(), -1, &rawStmt, nullptr);
 	if (rc1 != SQLITE_OK) {
 		cout << "GRESKA PRI PRIPREMI DODAVANJA STUDENTA:" << sqlite3_errmsg(db) << endl;
-		return;
+		return -1;
 	}
 	StmtPtr stmt(rawStmt);
 	sqlite3_bind_text(stmt.get(), 1, PrezimeIme.c_str(), -1, SQLITE_TRANSIENT);
@@ -98,11 +98,17 @@ void Baza::KreirajStudenta(string PrezimeIme, string DatumRodjenja, string Index
 	sqlite3_bind_text(stmt.get(), 3, Index.c_str(), -1, SQLITE_TRANSIENT);
 	sqlite3_bind_int(stmt.get(), 4, GKP);
 	rc1 = sqlite3_step(stmt.get());
+	if (rc1 == SQLITE_CONSTRAINT) {
+		return 0;
+	}
 	if (rc1 != SQLITE_DONE) {
 		cout << "GRESKA PRI DODAVANJU STUDENTA:" << sqlite3_errmsg(db) << endl;
-		return;
+		return -1;
 	}
-	cout << "STUDENT USPJESNO DODAN" << endl;
+	else {
+		cout << "STUDENT USPJESNO DODAN" << endl;
+		return 1;
+	}
 }
 void Baza::UkloniStudenta(string Index) {
 	sqlite3_stmt* rawStmtProvjera;
