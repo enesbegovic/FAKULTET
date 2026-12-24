@@ -209,14 +209,29 @@ void ObradiDeletePredmeta(const httplib::Request& req, httplib::Response& res, B
 		res.set_content(Greska.dump(4), "application/json");
 	}
 }
-void ObradiPostStudenata(const httplib::Request& req, httplib::Response& res, Baza& baza) {
+void ObradiPostStudenata(const httplib::Request& req, httplib::Response& res, Baza& baza,int Godina) {
 	try {
 		json tijelo = json::parse(req.body);
 		string ImePrezime = tijelo.at("imeprezime");
 		string DatumRodjenja = tijelo.at("datumrodjenja");
 		string index = tijelo.at("index");
 		int godina = tijelo.at("godina");
-		baza.KreirajStudenta(ImePrezime, DatumRodjenja, index, godina);
+		if (godina != Godina) {
+			res.status = 400;
+			res.set_content("{\"Greska\":\"Godina na kojoj se student nalazi ne odgovara ruti\"}", "application/json");
+			return;
+		}
+		int KreirajStudenta=baza.KreirajStudenta(ImePrezime, DatumRodjenja, index, godina);
+		if (KreirajStudenta == 0) {
+			res.status = 409;
+			res.set_content("{\"Greska\":\"Student sa tim brojem indexa vec postoji\"}", "application/json");
+			return;
+		}
+		if (KreirajStudenta == -1) {
+			res.status = 500;
+			res.set_content("{\"Greska\":\"Greska pri dodavanju studenta\"}", "application/json");
+			return;
+		}
 		json Poruka;
 		Poruka["Poruka"] = "Student je uspijesno dodan";
 		res.status = 201;
@@ -243,10 +258,31 @@ void ObradiGetStudenata(const httplib::Request& req, httplib::Response& res, Baz
 	}
 	res.set_content(rezultat.dump(4), "application/json");
 }
-void ObradiDeleteStudenata(const httplib::Request& req, httplib::Response& res, Baza& baza) {
+void ObradiDeleteStudenata(const httplib::Request& req, httplib::Response& res, Baza& baza,int godina) {
 	try {
 		string Index = req.path_params.at("index");
-		baza.UkloniStudenta(Index);
+		int Godina = baza.UzmiGodinuStudenta(Index);
+		if (Godina == -1) {
+			res.status = 404;
+			res.set_content("{\"Greska\":\"Student sa ovim indexom ne postoji\"}", "application/json");
+			return;
+		}
+		if (Godina != godina) {
+			res.status = 400;
+			res.set_content("{\"Greska\":\"Trazeni student se ne nalazi na ovoj ruti\"}", "application/json");
+			return;
+		}
+		int UkloniStudenta=baza.UkloniStudenta(Index);
+		if (UkloniStudenta == 0) {
+			res.status = 409;
+			res.set_content("{\"Greska\":\"Student ima prijave ili povezan racun\"}", "application/json");
+			return;
+		}
+		if (UkloniStudenta == -1) {
+			res.status = 500;
+			res.set_content("{\"Greska\":\"Greska pri uklanjanju studenta\"}", "application/json");
+			return;
+		}
 		json Poruka;
 		Poruka["Poruka"] = "Student uspijesno uklonjen";
 		res.status = 200;
@@ -557,22 +593,22 @@ int main() {
 		ObradiGetStudenata(req, res, baza, 3);
 		});
 	server.Post("/StudentiPrveGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
-		ObradiPostStudenata(req, res, baza);
+		ObradiPostStudenata(req, res, baza,1);
 		});
 	server.Delete("/StudentiPrveGodine/:index", [&baza](const httplib::Request& req, httplib::Response& res) {
-		ObradiDeleteStudenata(req, res, baza);
+		ObradiDeleteStudenata(req, res, baza,1);
 		});
 	server.Post("/StudentiDrugeGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
-		ObradiPostStudenata(req, res, baza);
+		ObradiPostStudenata(req, res, baza,2);
 		});
 	server.Delete("/StudentiDrugeGodine/:index", [&baza](const httplib::Request& req, httplib::Response& res) {
-		ObradiDeleteStudenata(req, res, baza);
+		ObradiDeleteStudenata(req, res, baza,2);
 		});
 	server.Post("/StudentiTreceGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
-		ObradiPostStudenata(req, res, baza);
+		ObradiPostStudenata(req, res, baza,3);
 		});
 	server.Delete("/StudentiTreceGodine/:index", [&baza](const httplib::Request& req, httplib::Response& res) {
-		ObradiDeleteStudenata(req, res, baza);
+		ObradiDeleteStudenata(req, res, baza,3);
 		});
 	server.Get("/PredmetiPrveGodine", [&baza](const httplib::Request& req, httplib::Response& res) {
 		ObradiGetPredmeta(req, res, baza, 1);
