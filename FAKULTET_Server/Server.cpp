@@ -747,7 +747,17 @@ int main() {
 		try {
 			string Predmet = req.path_params.at("predmet");
 			string DatumPolaganja = req.path_params.at("datumpolaganja");
-			baza.ObrisiIspit(Predmet, DatumPolaganja);
+			int rezultat=baza.ObrisiIspit(Predmet, DatumPolaganja);
+			if (rezultat == -1) {
+				res.status = 500;
+				res.set_content("{\"Greska\":\Greska pri brisanju rezultata ispita\"}", "application/json");
+				return;
+			}
+			if (rezultat == 0) {
+				res.status = 404;
+				res.set_content("{\"Greska\":\"Ne postoje trazeni rezultati ispita\"}", "application/json");
+				return;
+			}
 			json Poruka;
 			Poruka["Poruka"] = "Uspijeno uklonjeni rezultati ispita";
 			res.status = 200;

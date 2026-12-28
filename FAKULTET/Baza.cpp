@@ -561,7 +561,7 @@ void Baza::UnesiRezultateIspita(string Predmet, string DatumPolaganja) {
 		cout << "USPJESNO DODANI REZULTATI ISPITA" << endl;
 	}
 }
-void Baza::ObrisiIspit(string Predmet,string DatumPolaganja){
+int Baza::ObrisiIspit(string Predmet,string DatumPolaganja){
 	sqlite3_stmt* rawStmt;
 	string sql =
 		"DELETE  FROM Ispiti "
@@ -573,7 +573,7 @@ void Baza::ObrisiIspit(string Predmet,string DatumPolaganja){
 	int rc = sqlite3_prepare_v2(db, sql.c_str(), -1, &rawStmt, nullptr);
 	if (rc != SQLITE_OK) {
 		cout << "GRESKA PRI PRIPREMI BRISANJA REZULTATA ISPITA:" << sqlite3_errmsg(db) << endl;
-		return;
+		return -1;
 	}
 	StmtPtr stmt(rawStmt);
 	sqlite3_bind_text(stmt.get(), 1, Predmet.c_str(), -1, SQLITE_TRANSIENT);
@@ -582,9 +582,16 @@ void Baza::ObrisiIspit(string Predmet,string DatumPolaganja){
 	
 	if (rc != SQLITE_DONE) {
 		cout << "GRESKA PRI BRISANJU REZULTATA ISPITA:" << sqlite3_errmsg(db) << endl;
-		return;
+		return -1;
 	}
-	cout << "REZULTATI ISPITA USPIJENO OBRISANI" << endl;
+	if (sqlite3_changes(db) == 0) {
+		cout << "NE POSTOJE TRAZENI REZULTATI ISPITA" << endl;
+		return 0;
+	}
+	else {
+		cout << "REZULTATI ISPITA USPIJENO OBRISANI" << endl;
+		return 1;
+	}
 }
 void Baza::PrikaziRezultateZaTrazenoPolaganje(string Predmet,string DatumPolaganja) {
 	sqlite3_stmt* rawStmt;

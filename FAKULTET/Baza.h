@@ -64,7 +64,7 @@ public:
 	void UnesiOcjenu(int PrijavaID, int Ocjena);
 	void UnesiRezultateIspita1(vector<pair<int, int>>Rezultati);
 	void UnesiRezultateIspita(string Predmet,string DatumPolaganja);
-	void ObrisiIspit(string Predmet,string DatumPolaganja);
+	int ObrisiIspit(string Predmet,string DatumPolaganja);
 	void PrikaziRezultateZaTrazenoPolaganje(string Predmet,string DatumPolaganja);
 	vector<Ispit>UzmiSveIspite();
 	vector<Ispit>UzmiMojeIspite(int StudentID);
