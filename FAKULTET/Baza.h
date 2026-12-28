@@ -43,7 +43,7 @@ class Baza {
 public:
 	Baza(string PutanjaBaze="Fakultet.db");
 	~Baza();
-	void IzvrsiUpit(string sql, string PorukaGreske);
+	bool IzvrsiUpit(string sql, string PorukaGreske);
 	void KreirajTabelu();
 	int KreirajStudenta(string PrezimeIme, string DatumRodjenja, string Index, int GKP);
 	int BrojStudenata();
@@ -61,8 +61,8 @@ public:
 	void PrikaziPrijaveZaOdredjenuGodinu(int godina);
 	vector<Prijava>UzmiSvePrijaveZaOdredjenuGodinu(int godina);
 	vector<Prijava>UzmiMojePrijave(int StudentID);
-	void UnesiOcjenu(int PrijavaID, int Ocjena);
-	void UnesiRezultateIspita1(vector<pair<int, int>>Rezultati);
+	int UnesiOcjenu(int PrijavaID, int Ocjena);
+	int UnesiRezultateIspita1(vector<pair<int, int>>Rezultati);
 	void UnesiRezultateIspita(string Predmet,string DatumPolaganja);
 	int ObrisiIspit(string Predmet,string DatumPolaganja);
 	void PrikaziRezultateZaTrazenoPolaganje(string Predmet,string DatumPolaganja);

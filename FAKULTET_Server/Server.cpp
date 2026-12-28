@@ -730,7 +730,32 @@ int main() {
 				int Ocjena = x.at("ocjena");
 				rezultati.push_back({ PrijavaID,Ocjena });
 			}
-			baza.UnesiRezultateIspita1(rezultati);
+			if (rezultati.empty()) {
+				res.status = 400;
+				res.set_content("{\"Greska\":\"Lista rezultata je prazna\"}", "application/json");
+				return;
+			}
+			int ishod=baza.UnesiRezultateIspita1(rezultati);
+			if (ishod == 0) {
+				res.status = 404;
+				res.set_content("{\"Greska\":\"Ne postoji trazena prijava\"}", "application/json");
+				return;
+			}
+			if (ishod == -2) {
+				res.status = 409;
+				res.set_content("{\"Greska\":\"Vec su uneseni rezultati za ovu prijavu\"}", "application/json");
+				return;
+			}
+			if (ishod == -3) {
+				res.status = 400;
+				res.set_content("{\"Greska\":\"Unesena nevazeca ocijena\"}", "application/json");
+				return;
+			}
+			if (ishod == -1) {
+				res.status = 500;
+				res.set_content("{\"Greska\":\"Greska pri unosu ocjena\"}", "application/json");
+				return;
+			}
 			json Poruka;
 			Poruka["Poruka"] = "Rezultati su uspijesno uneseni";
 			res.status = 201;
