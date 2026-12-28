@@ -10,13 +10,15 @@ Baza::Baza(string PutanjaBaze) {
 Baza::~Baza() {
 	sqlite3_close(db);
 }
-void Baza::IzvrsiUpit(string sql, string PorukaGreske) {
+bool Baza::IzvrsiUpit(string sql, string PorukaGreske) {
 	char* errMsg = nullptr;
 	int rc = sqlite3_exec(db, sql.c_str(), nullptr, nullptr, &errMsg);
 	if (rc != SQLITE_OK) {
 		cout << PorukaGreske << ": " << errMsg << endl;
 		sqlite3_free(errMsg);
+		return false;
 	}
+	return true;
 }
 void Baza::KreirajTabelu() {
 	string KreirajStudente =
@@ -497,14 +499,14 @@ int Baza::BrojPrijava() {
 
 	return count;
 }
-void Baza::UnesiOcjenu(int PrijavaID, int Ocjena) {
+int Baza::UnesiOcjenu(int PrijavaID, int Ocjena) {
 	sqlite3_stmt* rawStmt;
 	string sql =
 		"INSERT INTO Ispiti(PrijavaID, Ocjena) VALUES(?, ?);";
 	int rc = sqlite3_prepare_v2(db, sql.c_str(), -1, &rawStmt, nullptr);
 	if (rc != SQLITE_OK) {
 		cout << "GRESKA PRI PRIPREMI UNOSA OCJENA:" << sqlite3_errmsg(db) << endl;
-		return;
+		return -1;
 	}
 	StmtPtr stmt(rawStmt);
 	sqlite3_bind_int(stmt.get(), 1, PrijavaID);
@@ -512,8 +514,19 @@ void Baza::UnesiOcjenu(int PrijavaID, int Ocjena) {
 	rc = sqlite3_step(stmt.get());
 	if (rc != SQLITE_DONE) {
 		cout << "GRESKA PRI UNOSU OCJENA:" << sqlite3_errmsg(db) << endl;
-		return;
+		int kod = sqlite3_extended_errcode(db);
+		if (kod == SQLITE_CONSTRAINT_FOREIGNKEY) {
+			return 0;
+		}
+		if (kod == SQLITE_CONSTRAINT_UNIQUE) {
+			return -2;
+		}
+		if (kod == SQLITE_CONSTRAINT_CHECK) {
+			return -3;
+		}
+		return -1;
 	}
+	return 1;
 }
 void Baza::UnesiRezultateIspita(string Predmet, string DatumPolaganja) {
 	sqlite3_stmt* rawStmtPrijava;
@@ -534,7 +547,9 @@ void Baza::UnesiRezultateIspita(string Predmet, string DatumPolaganja) {
 	sqlite3_bind_text(stmtPrijava.get(), 2, DatumPolaganja.c_str(), -1, SQLITE_TRANSIENT);
 
 	
-	IzvrsiUpit("BEGIN TRANSACTION;", "GRESKA PRI POKRETANJU TRANSAKCIJE");
+	if (!IzvrsiUpit("BEGIN TRANSACTION;", "GRESKA PRI POKRETANJU TRANSAKCIJE")) {
+		return;
+	}
 	int brojStudenata = 0;
 	while (sqlite3_step(stmtPrijava.get()) == SQLITE_ROW) {
 		brojStudenata++;
@@ -544,24 +559,40 @@ void Baza::UnesiRezultateIspita(string Predmet, string DatumPolaganja) {
 
 		cout << "Student:" << Ime << endl;
 		string Odgovor;
+		int Ocjena = 5;
 		cout << "Izasao Na Ispit(DA/NE):" << endl;
 		cin >> Odgovor;
-		int Ocjena = 5;
-		if (Odgovor == "DA" || Odgovor == "Da") {
-			cout << "Unesite Ocjenu(5-10)" << endl;
-			cin >> Ocjena;
+		while (Odgovor != "DA" && Odgovor != "Da" && Odgovor != "da" && Odgovor != "NE" && Odgovor != "Ne" && Odgovor != "ne") {
+			cout << "Unesite DA ili NE" << endl;
+			cin >> Odgovor;
 		}
-		UnesiOcjenu(PrijavaID, Ocjena);
+		if (Odgovor == "DA" || Odgovor == "Da" || Odgovor == "da") {
+			cout << "Unesite Ocjenu(5-10)" << endl;
+			while (!(cin >> Ocjena)) {
+				cin.clear();
+				cin.ignore(1000, '\n');
+				cout << "Unesite broj:" << endl;
+			}
+		}
+		if (UnesiOcjenu(PrijavaID, Ocjena) != 1) {
+			IzvrsiUpit("ROLLBACK;", "GRESKA PRI ROLLBACK-u");
+			cout << "REZULTATI NISU UNESENI" << endl;
+			return;
+		}
 	}
-	IzvrsiUpit("COMMIT;", "GRESKA PRI COMMIT-u");
+	if (!IzvrsiUpit("COMMIT;", "GRESKA PRI COMMIT-u")) {
+		IzvrsiUpit("ROLLBACK;", "GRESKA PRI ROLLBACK-u");
+		return;
+	}
 	if (brojStudenata == 0) {
 		cout << "PREDMET NE POSTOJI ILI NEMA PRIJAVLJENIH STUDENATA" << endl;
+		return;
 	}
 	else {
 		cout << "USPJESNO DODANI REZULTATI ISPITA" << endl;
 	}
 }
-void Baza::ObrisiIspit(string Predmet,string DatumPolaganja){
+int Baza::ObrisiIspit(string Predmet,string DatumPolaganja){
 	sqlite3_stmt* rawStmt;
 	string sql =
 		"DELETE  FROM Ispiti "
@@ -573,7 +604,7 @@ void Baza::ObrisiIspit(string Predmet,string DatumPolaganja){
 	int rc = sqlite3_prepare_v2(db, sql.c_str(), -1, &rawStmt, nullptr);
 	if (rc != SQLITE_OK) {
 		cout << "GRESKA PRI PRIPREMI BRISANJA REZULTATA ISPITA:" << sqlite3_errmsg(db) << endl;
-		return;
+		return -1;
 	}
 	StmtPtr stmt(rawStmt);
 	sqlite3_bind_text(stmt.get(), 1, Predmet.c_str(), -1, SQLITE_TRANSIENT);
@@ -582,9 +613,16 @@ void Baza::ObrisiIspit(string Predmet,string DatumPolaganja){
 	
 	if (rc != SQLITE_DONE) {
 		cout << "GRESKA PRI BRISANJU REZULTATA ISPITA:" << sqlite3_errmsg(db) << endl;
-		return;
+		return -1;
 	}
-	cout << "REZULTATI ISPITA USPIJENO OBRISANI" << endl;
+	if (sqlite3_changes(db) == 0) {
+		cout << "NE POSTOJE TRAZENI REZULTATI ISPITA" << endl;
+		return 0;
+	}
+	else {
+		cout << "REZULTATI ISPITA USPIJENO OBRISANI" << endl;
+		return 1;
+	}
 }
 void Baza::PrikaziRezultateZaTrazenoPolaganje(string Predmet,string DatumPolaganja) {
 	sqlite3_stmt* rawStmt;
@@ -798,15 +836,25 @@ vector<Ispit>Baza::UzmiMojeIspite(int StudentID) {
 	}
 	return rezultat;
 }
-void Baza::UnesiRezultateIspita1(vector<pair<int, int>>Rezultati) {
-	IzvrsiUpit("BEGIN TRANSACTION;", "GRESKA PRI POKRETANJU TRANSAKCIJE");
+int Baza::UnesiRezultateIspita1(vector<pair<int, int>>Rezultati) {
+	if (!IzvrsiUpit("BEGIN TRANSACTION;", "GRESKA PRI POKRETANJU TRANSAKCIJE")) {
+		return -1;
+	}
 	for (const auto& x : Rezultati) {
 		int PrijavaID = x.first;
 		int Ocjena = x.second;
-		UnesiOcjenu(PrijavaID, Ocjena);
+		int rezultat=UnesiOcjenu(PrijavaID, Ocjena);
+		if (rezultat != 1) {
+			IzvrsiUpit("ROLLBACK;", "GRESKA PRI ROLLBACK-u");
+			return rezultat;
+		}
 	}
-	IzvrsiUpit("COMMIT;", "GRESKA PRI COMMIT-u");
+	if (!IzvrsiUpit("COMMIT;", "GRESKA PRI COMMIT-u")) {
+		IzvrsiUpit("ROLLBACK;", "GRESKA PRI ROLLBACK-u");
+		return -1;
+	}
 	cout << "USPIJESNO UNESENI REZULTATI ISPITA" << endl;
+	return 1;
 }
 void Baza::DodajKorisnika(string UserName, string PassWordHash) {
 	sqlite3_stmt* rawStmt;
