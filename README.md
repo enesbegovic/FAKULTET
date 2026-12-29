@@ -81,7 +81,7 @@ Strani ključevi u `Prijave` i `Ispiti` koriste `ON DELETE RESTRICT`. Ocjena 5 z
 
 ### Certifikat
 
-`cert.pem` i `key.pem` nisu u repozitoriju. Za lokalni razvoj napraviti samopotpisani certifikat u folderu `FAKULTET_Server` (npr. iz Git Bash-a), a za `Common Name` upisati `localhost`:
+`cert.pem` i `key.pem` nisu u repozitoriju. Za lokalni razvoj napraviti samopotpisani certifikat u folderu `FAKULTET` (npr. iz Git Bash-a), a za `Common Name` upisati `localhost`:
 
 ```bash
 openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 365
@@ -94,6 +94,17 @@ Nema automatskog kreiranja admina. Registrujte korisnika preko `/register`, pa m
 ```sql
 UPDATE Korisnici SET Uloga = 'admin' WHERE UserName = 'vase_korisnicko_ime';
 ```
+
+## Docker
+
+Potrebni su `cert.pem` i `key.pem` u folderu `FAKULTET`. Komande su za PowerShell, iz roota repozitorija:
+
+```powershell
+docker build -t fakultet .
+docker run --rm --init -p 8080:8080 -v "${PWD}/FAKULTET/cert.pem:/app/cert.pem" -v "${PWD}/FAKULTET/key.pem:/app/key.pem" fakultet
+```
+
+Baza u kontejneru počinje prazna i briše se kad se kontejner ugasi.
 
 ## Testovi
 
